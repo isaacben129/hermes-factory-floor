@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ['better-sqlite3'],
+  // No native modules - using in-memory data store
 };
 
 module.exports = nextConfig;

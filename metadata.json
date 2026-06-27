@@ -1,0 +1,32 @@
+{
+  "appId": "operator-dashboard",
+  "name": "Operator Dashboard",
+  "tagline": "Game-like AI agent operator dashboard for app studio management",
+  "category": "Internal > Tools",
+  "monetization": {
+    "model": "internal",
+    "price": "N/A",
+    "freeTier": true
+  },
+  "stage": "BUILD",
+  "niche": "Internal tool — visual dashboard for monitoring and operating the app studio",
+  "viralHook": "N/A — internal tool",
+  "targetAudience": "Isaac (studio operator) — single user internal tool",
+  "differentiator": "Custom-built for this specific app studio's workflow and data model",
+  "estimatedBuildWeeks": 2,
+  "stack": ["Next.js", "React", "Tailwind CSS", "Vercel"],
+  "created": "2026-06-25",
+  "status": "active",
+  "repo": "/opt/data/apps/operator-dashboard",
+  "blockers": [
+    "Needs Vercel deployment",
+    "Needs API integration with studio data sources"
+  ],
+  "nextSteps": [
+    "Complete dashboard UI components",
+    "Wire to registry.json and PIPELINE.md data",
+    "Add cron job status monitoring view",
+    "Deploy to Vercel",
+    "Add authentication"
+  ]
+}
