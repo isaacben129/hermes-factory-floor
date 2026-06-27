@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
-import { getOverviewData } from "@/lib/db";
+import { getMarketingAccounts, getApps } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const data = getOverviewData();
+    const marketing = getMarketingAccounts();
+    const apps = getApps();
     return NextResponse.json({
-      accounts: data.accounts,
-      apps: data.apps,
+      accounts: marketing,
+      apps,
     });
   } catch (error: any) {
     return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
