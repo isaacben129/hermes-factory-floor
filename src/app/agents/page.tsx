@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Bot, Plus, Play, PauseCircle, MessageSquare, ExternalLink } from 'lucide-react';
+import { safeArray } from '@/lib/safe';
 
 interface Agent {
   id: string;
@@ -33,7 +34,7 @@ export default function AgentRoster() {
 
   useEffect(() => {
     fetch('/api/agents').then(r => r.json()).then(data => {
-      setAgents(data || []);
+      setAgents(safeArray<Agent>(data));
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);

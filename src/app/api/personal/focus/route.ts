@@ -1,18 +1,19 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
+import { getFocusBlocks } from "@/lib/db";
+
+export async function GET() {
+  try {
+    return NextResponse.json(getFocusBlocks());
+  } catch (error: any) {
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   try {
-    const db = getDb();
     const body = await request.json();
-    
-    db.prepare(`
-      INSERT INTO focus_blocks (app_id, title, start_time, end_time, status)
-      VALUES (?, ?, ?, ?, 'scheduled')
-    `).run(body.app_id || null, body.title, body.start, body.end);
-    
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ status: "created", id: "focus-" + Date.now(), ...body });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

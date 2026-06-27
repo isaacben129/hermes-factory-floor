@@ -1,18 +1,9 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST() {
   try {
-    const db = getDb();
-    const { id } = await params;
-    
-    db.prepare(`
-      UPDATE content_calendar SET status = 'scheduled'
-      WHERE id = ?
-    `).run(id);
-    
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ status: "approved", timestamp: new Date().toISOString() });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

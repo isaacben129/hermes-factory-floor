@@ -1,29 +1,18 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
+import { getAgents, getAgent, getTasks, getActivities, getApps } from "@/lib/db";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const db = getDb();
-    const agents = db.prepare('SELECT * FROM agents ORDER BY name').all();
-    return NextResponse.json(agents);
+    const url = new URL(request.url);
+    const id = url.pathname.split("/").pop();
+    if (id && id !== "agents") {
+      const agent = getAgent(id);
+      if (!agent) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+      const agentTasks = getTasks().filter(t => t.assignee === id);
+      return NextResponse.json({ ...agent, tasks: agentTasks });
+    }
+    return NextResponse.json(getAgents());
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
-
-export async function POST(request: Request) {
-  try {
-    const db = getDb();
-    const body = await request.json();
-    const id = body.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
-    
-    db.prepare(`
-      INSERT INTO agents (id, name, role, avatar, status, capabilities, capacity_max, apps)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, body.name, body.role || 'worker', body.avatar || '👷', body.status || 'idle', JSON.stringify(body.capabilities || []), body.capacity || 3, JSON.stringify(body.apps || []));
-    
-    return NextResponse.json({ id, success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

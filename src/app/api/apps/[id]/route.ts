@@ -1,30 +1,16 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
+import { getApp, getTasks } from "@/lib/db";
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    
-    const db = getDb();
-    
-    if (id) {
-      const app = db.prepare('SELECT * FROM apps WHERE id = ?').get(id);
-      if (!app) return NextResponse.json({ error: 'App not found' }, { status: 404 });
-      
-      const tasks = db.prepare(`
-        SELECT t.*, a.name as assignee_name, a.avatar as assignee_avatar
-        FROM tasks t
-        LEFT JOIN agents a ON t.assignee = a.id
-        WHERE t.app_id = ?
-        ORDER BY t.created_at DESC
-      `).all(id);
-      
-      return NextResponse.json({ app, tasks });
-    }
-    
-    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    const url = new URL(request.url);
+    const id = url.pathname.split("/").pop();
+    if (!id) return NextResponse.json({ error: "No ID provided" }, { status: 400 });
+    const app = getApp(id);
+    if (!app) return NextResponse.json({ error: "App not found" }, { status: 404 });
+    const appTasks = getTasks().filter(t => t.app_id === id);
+    return NextResponse.json({ ...app, tasks: appTasks });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { FlaskConical, Play, Eye, Plus, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
+import { safeArray } from '@/lib/safe';
 
 interface ResearchReport {
   id: string;
@@ -35,7 +36,7 @@ export default function ResearchLab() {
 
   useEffect(() => {
     fetch('/api/research').then(r => r.json()).then(data => {
-      setReports(data || []);
+      setReports(safeArray<ResearchReport>(data));
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);

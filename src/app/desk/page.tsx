@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { User, CheckCircle2, Clock, AlertCircle, FileText, Plus, Calendar, Play } from 'lucide-react';
+import { safeArray } from '@/lib/safe';
 
 interface Decision {
   id: string;
@@ -46,7 +47,11 @@ export default function MyDesk() {
 
   useEffect(() => {
     fetch('/api/personal').then(r => r.json()).then(data => {
-      setData(data);
+      setData({
+        decisions: safeArray<Decision>(data?.decisions),
+        waitingOn: safeArray<WaitingItem>(data?.waitingOn),
+        focusBlocks: safeArray<FocusBlock>(data?.focusBlocks),
+      });
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Megaphone, Plus, Calendar, Heart, Play, Eye, TrendingUp, Clock } from 'lucide-react';
+import { safeArray } from '@/lib/safe';
 
 interface ContentItem {
   id: string;
@@ -55,7 +56,10 @@ export default function MarketingHub() {
 
   useEffect(() => {
     fetch('/api/marketing').then(r => r.json()).then(data => {
-      setData(data);
+      setData({
+        content: safeArray<ContentItem>(data?.content),
+        accounts: safeArray<Account>(data?.accounts),
+      });
       setLoading(false);
     }).catch(() => setLoading(false));
   }, []);

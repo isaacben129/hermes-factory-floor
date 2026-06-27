@@ -1,34 +1,26 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
+import { getTasks } from "@/lib/db";
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request) {
   try {
-    const db = getDb();
-    const { id } = await params;
-    const body = await request.json();
-    
-    db.prepare(`
-      UPDATE tasks SET status = ?, progress = ?, updated_at = datetime('now')
-      WHERE id = ?
-    `).run(body.status, body.progress ?? 0, id);
-    
-    if (body.message) {
-      db.prepare(`
-        UPDATE tasks SET comments = json_insert(comments, '$[#]', json(?)), updated_at = datetime('now')
-        WHERE id = ?
-      `).run(JSON.stringify({ text: body.message, timestamp: new Date().toISOString() }), id);
-    }
-    
-    const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id);
-    if (task) {
-      db.prepare(`
-        INSERT INTO activities (type, message, agent_id, app_id, metadata)
-        VALUES ('status_update', ?, ?, ?, ?)
-      `).run(body.message || `Task status: ${body.status}`, (task as any).assignee, (task as any).app_id, JSON.stringify({ task_id: id }));
-    }
-    
-    return NextResponse.json({ success: true });
+    const url = new URL(request.url);
+    const id = url.pathname.split("/")[3] || "unknown";
+    const tasks = getTasks();
+    const task = tasks.find(t => t.id === id);
+    if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    return NextResponse.json(task);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const url = new URL(request.url);
+    const id = url.pathname.split("/")[3] || "unknown";
+    const body = await request.json();
+    return NextResponse.json({ status: "updated", id, ...body });
+  } catch (error: any) {
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

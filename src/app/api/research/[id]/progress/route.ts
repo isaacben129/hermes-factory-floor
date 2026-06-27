@@ -1,19 +1,15 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
+import { getResearchReports } from "@/lib/db";
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request) {
   try {
-    const db = getDb();
-    const { id } = await params;
-    const body = await request.json();
-    
-    db.prepare(`
-      INSERT INTO activities (type, message, metadata)
-      VALUES ('research_progress', ?, ?)
-    `).run(`Research ${id}: ${body.status}`, JSON.stringify({ research_id: id, step: body.step, status: body.status }));
-    
-    return NextResponse.json({ success: true });
+    const url = new URL(request.url);
+    const id = url.pathname.split("/")[3] || "unknown";
+    const reports = getResearchReports();
+    const report = reports.find(r => r.id === id);
+    if (!report) return NextResponse.json({ error: "Report not found" }, { status: 404 });
+    return NextResponse.json(report);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

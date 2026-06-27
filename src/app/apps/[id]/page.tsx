@@ -22,7 +22,10 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
 
   useEffect(() => {
     fetch(`/api/apps/?id=${id}`).then(r => r.json()).then(data => {
-      setData(data);
+      setData({
+        app: data || null,
+        tasks: Array.isArray(data?.tasks) ? data.tasks : [],
+      });
       setLoading(false);
     }).catch(() => setLoading(false));
   }, [id]);
@@ -31,11 +34,10 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
     return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading production line...</div>;
   }
 
-  if (!data?.app) {
+  const { app, tasks } = data;
+  if (!app) {
     return <div className="min-h-screen flex items-center justify-center text-gray-500">App not found</div>;
   }
-
-  const { app, tasks } = data;
   const currentStageIdx = STAGES.indexOf(app.stage);
   const tasksInCurrentStage = tasks.filter((t: any) => t.stage === app.stage);
 

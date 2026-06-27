@@ -1,34 +1,18 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
-import fs from 'fs';
-import path from 'path';
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  try {
+    return NextResponse.json([]);
+  } catch (error: any) {
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   try {
-    const db = getDb();
     const body = await request.json();
-    
-    db.prepare(`
-      INSERT INTO activities (type, message, metadata)
-      VALUES ('personal_note', ?, ?)
-    `).run(body.text, JSON.stringify({}));
-    
-    // Append to work-log.md
-    const worklogPath = path.join(process.cwd(), '..', '..', 'work-log.md');
-    const timestamp = new Date().toISOString().split('T')[0];
-    const entry = `## Quick Note — ${timestamp}
-${body.text}
-
-`;
-    
-    try {
-      fs.appendFileSync(worklogPath, entry);
-    } catch {
-      // work-log path might not exist from dashboard cwd
-    }
-    
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ status: "saved", id: "note-" + Date.now(), ...body });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }

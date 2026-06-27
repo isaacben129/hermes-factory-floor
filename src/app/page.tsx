@@ -33,16 +33,14 @@ interface Activity {
 
 const STAGES = ['ideation', 'validation', 'design', 'build', 'launch', 'market', 'analyze', 'iterate'];
 
-function getStageLabel(stage: string) {
-  return stage.charAt(0).toUpperCase() + stage.slice(1);
+function safeArray(val: any): any[] {
+  if (Array.isArray(val)) return val;
+  return [];
 }
 
-function getProgressForStage(stage: string, currentStage: string): number {
-  const stageIdx = STAGES.indexOf(stage);
-  const currentIdx = STAGES.indexOf(currentStage);
-  if (stageIdx < currentIdx) return 100;
-  if (stageIdx > currentIdx) return 0;
-  return 50; // current stage
+function getStageLabel(stage: string) {
+  if (!stage) return 'Unknown';
+  return stage.charAt(0).toUpperCase() + stage.slice(1);
 }
 
 function HealthDot({ health }: { health: string }) {
@@ -71,15 +69,28 @@ export default function FactoryOverview() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [stats, setStats] = useState({ activeTasks: 0, completedToday: 0, onlineAgents: 0 });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/overview').then(r => r.json()).then(data => {
-      setAgents(data.agents || []);
-      setApps(data.apps || []);
-      setActivities(data.activity || []);
-      setStats(data.stats || { activeTasks: 0, completedToday: 0, onlineAgents: 0 });
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    fetch('/api/overview')
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then(data => {
+        setAgents(safeArray(data.agents));
+        setApps(safeArray(data.apps));
+        setActivities(safeArray(data.activity));
+        setStats(data.stats || { activeTasks: 0, completedToday: 0, onlineAgents: 0 });
+        setLoading(false);
+        setError(null);
+      })
+      .catch((err) => {
+        console.error('Overview fetch failed:', err);
+        setError(err.message || 'Failed to load dashboard data');
+        setLoading(false);
+        // Keep empty state - page still renders
+      });
   }, []);
 
   if (loading) {
@@ -99,6 +110,11 @@ export default function FactoryOverview() {
             <p className="text-gray-500 text-sm mt-1">Your app studio operations center</p>
           </div>
           <div className="flex items-center gap-3">
+            {error && (
+              <span className="text-xs text-amber-400 bg-amber-500/10 px-2 py-1 rounded">
+                ⚠ {error}
+              </span>
+            )}
             <button className="p-2 rounded-lg bg-[var(--factory-card)] border border-[var(--factory-border)] hover:border-[var(--factory-accent)] transition-colors">
               <AlertTriangle size={18} className="text-amber-500" />
             </button>
@@ -114,6 +130,9 @@ export default function FactoryOverview() {
               <h2 className="text-sm font-semibold text-gray-300">Production Lines</h2>
             </div>
             <div className="space-y-3">
+              {apps.length === 0 && (
+                <p className="text-xs text-gray-600">No apps in pipeline yet.</p>
+              )}
               {apps.map(app => {
                 const totalTasks = (app.active_tasks || 0) + (app.completed_tasks || 0);
                 const progress = totalTasks > 0 ? ((app.completed_tasks || 0) / totalTasks) * 100 : 0;
@@ -157,6 +176,9 @@ export default function FactoryOverview() {
               <span className="text-xs text-gray-600 ml-auto">{agents.filter(a => a.status !== 'idle').length}/{agents.length}</span>
             </div>
             <div className="space-y-3">
+              {agents.length === 0 && (
+                <p className="text-xs text-gray-600">No agents hired yet.</p>
+              )}
               {agents.map(agent => (
                 <div key={agent.id} className="flex items-center gap-3 p-2 rounded-lg hover:bg-[var(--factory-surface)] transition-colors cursor-pointer">
                   <span className="text-2xl">{agent.avatar}</span>
@@ -221,47 +243,51 @@ export default function FactoryOverview() {
             <Clock size={18} className="text-blue-400" />
             <h2 className="text-sm font-semibold text-gray-300">Pipeline Overview</h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-gray-500 border-b border-[var(--factory-border)]">
-                  <th className="pb-3 pr-4">App</th>
-                  <th className="pb-3 pr-4">Stage</th>
-                  <th className="pb-3 pr-4">Progress</th>
-                  <th className="pb-3 pr-4">Tasks</th>
-                  <th className="pb-3">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {apps.map(app => {
-                  const totalTasks = (app.active_tasks || 0) + (app.completed_tasks || 0);
-                  const progress = totalTasks > 0 ? ((app.completed_tasks || 0) / totalTasks) * 100 : 0;
-                  return (
-                    <tr key={app.id} className="border-b border-[var(--factory-border)]/50 hover:bg-[var(--factory-surface)]/50 cursor-pointer transition-colors">
-                      <td className="py-3 pr-4 font-medium text-white">{app.name}</td>
-                      <td className="py-3 pr-4">
-                        <span className="px-2 py-1 rounded text-xs bg-blue-500/20 text-blue-300">
-                          {getStageLabel(app.stage)}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="w-24 h-1.5 bg-[var(--factory-border)] rounded-full overflow-hidden">
-                          <div className="h-full bg-[var(--factory-accent)] rounded-full" style={{ width: `${progress}%` }} />
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 text-gray-400">{app.active_tasks || 0} active</td>
-                      <td className="py-3">
-                        <div className="flex items-center gap-1.5">
-                          <HealthDot health={app.health} />
-                          <span className="text-xs capitalize text-gray-400">{app.health}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {apps.length === 0 ? (
+            <p className="text-sm text-gray-500">No apps in pipeline. Create one to get started.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 border-b border-[var(--factory-border)]">
+                    <th className="pb-3 pr-4">App</th>
+                    <th className="pb-3 pr-4">Stage</th>
+                    <th className="pb-3 pr-4">Progress</th>
+                    <th className="pb-3 pr-4">Tasks</th>
+                    <th className="pb-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {apps.map(app => {
+                    const totalTasks = (app.active_tasks || 0) + (app.completed_tasks || 0);
+                    const progress = totalTasks > 0 ? ((app.completed_tasks || 0) / totalTasks) * 100 : 0;
+                    return (
+                      <tr key={app.id} className="border-b border-[var(--factory-border)]/50 hover:bg-[var(--factory-surface)]/50 cursor-pointer transition-colors">
+                        <td className="py-3 pr-4 font-medium text-white">{app.name}</td>
+                        <td className="py-3 pr-4">
+                          <span className="px-2 py-1 rounded text-xs bg-blue-500/20 text-blue-300">
+                            {getStageLabel(app.stage)}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <div className="w-24 h-1.5 bg-[var(--factory-border)] rounded-full overflow-hidden">
+                            <div className="h-full bg-[var(--factory-accent)] rounded-full" style={{ width: `${progress}%` }} />
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4 text-gray-400">{app.active_tasks || 0} active</td>
+                        <td className="py-3">
+                          <div className="flex items-center gap-1.5">
+                            <HealthDot health={app.health} />
+                            <span className="text-xs capitalize text-gray-400">{app.health}</span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 
@@ -274,23 +300,24 @@ export default function FactoryOverview() {
           <button className="text-xs text-gray-500 hover:text-[var(--factory-accent)]">Filter</button>
         </div>
         <div className="space-y-3">
+          {activities.length === 0 && (
+            <p className="text-xs text-gray-600">No recent activity.</p>
+          )}
           {activities.map(event => (
             <div key={event.id} className="animate-fade-in">
               <div className="flex items-start gap-2">
                 <div className="mt-0.5">
-                  {event.type.includes('complete') && <CheckCircle2 size={14} className="text-emerald-500" />}
-                  {event.type.includes('blocked') && <AlertTriangle size={14} className="text-red-500" />}
-                  {event.type.includes('created') && <Plus size={14} className="text-blue-500" />}
-                  {event.type.includes('scheduled') && <Clock size={14} className="text-amber-500" />}
-                  {event.type.includes('progress') && <Activity size={14} className="text-purple-500" />}
-                  {!event.type.includes('complete') && !event.type.includes('blocked') && !event.type.includes('created') && !event.type.includes('scheduled') && !event.type.includes('progress') && (
-                    <div className="w-3.5 h-3.5 rounded-full bg-gray-600" />
-                  )}
+                  {event.type?.includes('complete') && <CheckCircle2 size={14} className="text-emerald-500" />}
+                  {event.type?.includes('blocked') && <AlertTriangle size={14} className="text-red-500" />}
+                  {event.type?.includes('created') && <Plus size={14} className="text-blue-500" />}
+                  {event.type?.includes('scheduled') && <Clock size={14} className="text-amber-500" />}
+                  {event.type?.includes('progress') && <Activity size={14} className="text-purple-500" />}
+                  {!event.type && <div className="w-3.5 h-3.5 rounded-full bg-gray-600" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-gray-300 leading-relaxed">{event.message}</p>
                   <p className="text-xs text-gray-600 mt-0.5">
-                    {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {event.timestamp ? new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                   </p>
                 </div>
               </div>

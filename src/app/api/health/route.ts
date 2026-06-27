@@ -1,12 +1,21 @@
-import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { NextResponse } from "next/server";
+import { getAgents, getApps, getTasks, getActivities } from "@/lib/db";
 
 export async function GET() {
   try {
-    const db = getDb();
-    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all();
-    return NextResponse.json({ status: 'ok', tables: tables.map((t: any) => t.name) });
+    const agents = getAgents();
+    const apps = getApps();
+    const tasks = getTasks();
+    const activities = getActivities(5);
+    return NextResponse.json({
+      status: "healthy",
+      agents: agents.length,
+      apps: apps.length,
+      tasks: tasks.length,
+      recentActivity: activities.map(a => a.message).slice(0, 3),
+      timestamp: new Date().toISOString(),
+    });
   } catch (error: any) {
-    return NextResponse.json({ status: 'error', message: error.message }, { status: 500 });
+    return NextResponse.json({ status: "error", message: error?.message || "Unknown error" }, { status: 500 });
   }
 }
