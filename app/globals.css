@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --factory-bg: #0A0A0F;
+  --factory-surface: #12121C;
+  --factory-card: #1A1A2E;
+  --factory-border: #2A2A3E;
+  --factory-accent: #4F8CFF;
+  --factory-green: #22C55E;
+  --factory-amber: #F59E0B;
+  --factory-red: #EF4444;
+  --factory-purple: #A855F7;
+}
+
+body {
+  background-color: var(--factory-bg);
+  color: #E5E7EB;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--factory-bg); }
+::-webkit-scrollbar-thumb { background: var(--factory-border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3A3A5E; }
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 5px currentColor; }
+  50% { box-shadow: 0 0 20px currentColor; }
+}
+
+.animate-fade-in { animation: fadeIn 0.3s ease-out; }
+.animate-slide-in { animation: slideIn 0.3s ease-out; }
+.animate-glow { animation: glow 2s ease-in-out infinite; }
+
+/* Card hover effect */
+.factory-card {
+  background: var(--factory-card);
+  border: 1px solid var(--factory-border);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+.factory-card:hover {
+  border-color: var(--factory-accent);
+  box-shadow: 0 0 20px rgba(79, 140, 255, 0.1);
+}
+
+/* Pipeline stage styling */
+.pipeline-stage {
+  transition: all 0.3s ease;
+}
+.pipeline-stage.active {
+  transform: scale(1.05);
+  box-shadow: 0 0 16px rgba(79, 140, 255, 0.3);
+}
+
+/* Status dot pulse */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.status-dot.working { background: #4F8CFF; animation: glow 2s infinite; }
+.status-dot.idle { background: #6B7280; }
+.status-dot.blocked { background: #EF4444; animation: glow 1.5s infinite; }
+.status-dot.meeting { background: #A855F7; }
